@@ -7,18 +7,18 @@ servers:
 paths:
   /api/patients:
     post:
-      summary: Create patient
+      summary: 환자 등록
       responses:
         "201":
-          description: Created
+          description: 생성됨
     get:
-      summary: List patients
+      summary: 환자 목록 조회
       responses:
         "200":
-          description: OK
+          description: 성공
   /api/patients/{patientId}:
     get:
-      summary: Get patient detail
+      summary: 환자 상세 조회
       parameters:
         - in: path
           name: patientId
@@ -27,12 +27,12 @@ paths:
             type: string
       responses:
         "200":
-          description: OK
+          description: 성공
         "404":
-          description: Not found
+          description: 찾을 수 없음
   /api/patients/{patientId}/sessions:
     post:
-      summary: Create session note
+      summary: 세션 기록 생성
       parameters:
         - in: path
           name: patientId
@@ -41,9 +41,9 @@ paths:
             type: string
       responses:
         "201":
-          description: Created
+          description: 생성됨
     get:
-      summary: List session notes
+      summary: 세션 기록 목록 조회
       parameters:
         - in: path
           name: patientId
@@ -52,10 +52,10 @@ paths:
             type: string
       responses:
         "200":
-          description: OK
+          description: 성공
   /api/sessions/{sessionId}:
     get:
-      summary: Get session detail
+      summary: 세션 상세 조회
       parameters:
         - in: path
           name: sessionId
@@ -64,12 +64,12 @@ paths:
             type: string
       responses:
         "200":
-          description: OK
+          description: 성공
         "404":
-          description: Not found
+          description: 찾을 수 없음
   /api/patients/{patientId}/guides:
     post:
-      summary: Create guide draft
+      summary: 가이드 초안 생성
       parameters:
         - in: path
           name: patientId
@@ -78,9 +78,9 @@ paths:
             type: string
       responses:
         "201":
-          description: Created
+          description: 생성됨
     get:
-      summary: List guides
+      summary: 가이드 목록 조회
       parameters:
         - in: path
           name: patientId
@@ -89,10 +89,10 @@ paths:
             type: string
       responses:
         "200":
-          description: OK
+          description: 성공
   /api/guides/{guideId}/approve:
     post:
-      summary: Approve guide and issue guardian share token
+      summary: 가이드 승인 및 보호자 공유 토큰 발급
       parameters:
         - in: path
           name: guideId
@@ -101,12 +101,12 @@ paths:
             type: string
       responses:
         "200":
-          description: Approved
+          description: 승인됨
         "404":
-          description: Not found
+          description: 찾을 수 없음
   /api/guides/{guideId}/share-link:
     post:
-      summary: Issue guardian share link for approved guide
+      summary: 승인된 가이드의 보호자 공유 링크 발급
       parameters:
         - in: path
           name: guideId
@@ -115,14 +115,14 @@ paths:
             type: string
       responses:
         "200":
-          description: OK
+          description: 성공
         "404":
-          description: Not found
+          description: 찾을 수 없음
         "409":
-          description: Guide is not approved
+          description: 가이드가 승인되지 않음
   /g/{shareToken}:
     get:
-      summary: Get guardian guide view
+      summary: 보호자용 가이드 조회
       parameters:
         - in: path
           name: shareToken
@@ -131,12 +131,12 @@ paths:
             type: string
       responses:
         "200":
-          description: OK
+          description: 성공
         "404":
-          description: Not found
+          description: 찾을 수 없음
   /g/{shareToken}/events:
     post:
-      summary: Save guardian event
+      summary: 보호자 이벤트 저장
       parameters:
         - in: path
           name: shareToken
@@ -145,12 +145,12 @@ paths:
             type: string
       responses:
         "201":
-          description: Created
+          description: 생성됨
         "404":
-          description: Not found
+          description: 찾을 수 없음
   /api/guides/{guideId}/events:
     get:
-      summary: List guardian events for a guide
+      summary: 가이드별 보호자 이벤트 조회
       parameters:
         - in: path
           name: guideId
@@ -159,36 +159,36 @@ paths:
             type: string
       responses:
         "200":
-          description: OK
+          description: 성공
         "404":
-          description: Not found
+          description: 찾을 수 없음
   /api/ai/guardian-rewrite:
     post:
-      summary: Guardian phrasing rewrite (draft)
+      summary: 보호자 문구 변환 초안 생성
       responses:
         "200":
-          description: OK
+          description: 성공
   /api/ai/structure-guide:
     post:
-      summary: Structure free-text guide (draft)
+      summary: 자유 문장 가이드 구조화 초안 생성
       responses:
         "200":
-          description: OK
+          description: 성공
   /api/ai/risk-check:
     post:
-      summary: Check risky claims
+      summary: 위험 문구 확인
       responses:
         "200":
-          description: OK
+          description: 성공
   /api/ai/session-summary:
     post:
-      summary: Session summary draft
+      summary: 세션 요약 초안 생성
       responses:
         "200":
-          description: OK
+          description: 성공
   /api/patients/{patientId}/voice-analyses:
     post:
-      summary: Create voice analysis request
+      summary: 음성 분석 요청 생성
       parameters:
         - in: path
           name: patientId
@@ -197,10 +197,10 @@ paths:
             type: string
       responses:
         "201":
-          description: Created
+          description: 생성됨
   /api/voice-analyses/{analysisId}:
     get:
-      summary: Get voice analysis result
+      summary: 음성 분석 결과 조회
       parameters:
         - in: path
           name: analysisId
@@ -209,6 +209,6 @@ paths:
             type: string
       responses:
         "200":
-          description: OK
+          description: 성공
         "404":
-          description: Not found
+          description: 찾을 수 없음

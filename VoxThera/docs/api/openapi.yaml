@@ -148,6 +148,20 @@ paths:
           description: Created
         "404":
           description: Not found
+  /api/guides/{guideId}/events:
+    get:
+      summary: List guardian events for a guide
+      parameters:
+        - in: path
+          name: guideId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not found
   /api/ai/guardian-rewrite:
     post:
       summary: Guardian phrasing rewrite (draft)

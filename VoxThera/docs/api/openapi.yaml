@@ -1,0 +1,184 @@
+openapi: 3.0.3
+info:
+  title: VoxThera POC API
+  version: 0.1.0
+servers:
+  - url: http://localhost:8000
+paths:
+  /api/patients:
+    post:
+      summary: Create patient
+      responses:
+        "201":
+          description: Created
+    get:
+      summary: List patients
+      responses:
+        "200":
+          description: OK
+  /api/patients/{patientId}:
+    get:
+      summary: Get patient detail
+      parameters:
+        - in: path
+          name: patientId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not found
+  /api/patients/{patientId}/sessions:
+    post:
+      summary: Create session note
+      parameters:
+        - in: path
+          name: patientId
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Created
+    get:
+      summary: List session notes
+      parameters:
+        - in: path
+          name: patientId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /api/sessions/{sessionId}:
+    get:
+      summary: Get session detail
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not found
+  /api/patients/{patientId}/guides:
+    post:
+      summary: Create guide draft
+      parameters:
+        - in: path
+          name: patientId
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Created
+    get:
+      summary: List guides
+      parameters:
+        - in: path
+          name: patientId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /api/guides/{guideId}/approve:
+    post:
+      summary: Approve guide and issue guardian share token
+      parameters:
+        - in: path
+          name: guideId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Approved
+        "404":
+          description: Not found
+  /g/{shareToken}:
+    get:
+      summary: Get guardian guide view
+      parameters:
+        - in: path
+          name: shareToken
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not found
+  /g/{shareToken}/events:
+    post:
+      summary: Save guardian event
+      parameters:
+        - in: path
+          name: shareToken
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Created
+        "404":
+          description: Not found
+  /api/ai/guardian-rewrite:
+    post:
+      summary: Guardian phrasing rewrite (draft)
+      responses:
+        "200":
+          description: OK
+  /api/ai/structure-guide:
+    post:
+      summary: Structure free-text guide (draft)
+      responses:
+        "200":
+          description: OK
+  /api/ai/risk-check:
+    post:
+      summary: Check risky claims
+      responses:
+        "200":
+          description: OK
+  /api/ai/session-summary:
+    post:
+      summary: Session summary draft
+      responses:
+        "200":
+          description: OK
+  /api/patients/{patientId}/voice-analyses:
+    post:
+      summary: Create voice analysis request
+      parameters:
+        - in: path
+          name: patientId
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Created
+  /api/voice-analyses/{analysisId}:
+    get:
+      summary: Get voice analysis result
+      parameters:
+        - in: path
+          name: analysisId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not found

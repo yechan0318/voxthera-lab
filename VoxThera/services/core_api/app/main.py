@@ -200,6 +200,18 @@ def approve_guide(guide_id: str, x_therapist_id: str = Header(default="demo-ther
     return guide
 
 
+@app.post("/api/guides/{guide_id}/share-link")
+def issue_guide_share_link(guide_id: str, x_therapist_id: str = Header(default="demo-therapist")):
+    guide = guides.get(guide_id)
+    if not guide or guide["therapist_id"] != x_therapist_id:
+        raise HTTPException(status_code=404, detail="guide not found")
+    if guide["status"] != GuideStatus.APPROVED.value:
+        raise HTTPException(status_code=409, detail="guide is not approved")
+    guide["share_token"] = guide["share_token"] or random_token()
+    guide["updated_at"] = now_iso()
+    return {"guide_id": guide_id, "share_token": guide["share_token"], "share_url": f"/g/{guide['share_token']}"}
+
+
 @app.get("/g/{share_token}")
 def guardian_view(share_token: str):
     # 승인된 가이드만 보호자에게 노출한다.

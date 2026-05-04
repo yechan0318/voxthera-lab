@@ -104,6 +104,22 @@ paths:
           description: Approved
         "404":
           description: Not found
+  /api/guides/{guideId}/share-link:
+    post:
+      summary: Issue guardian share link for approved guide
+      parameters:
+        - in: path
+          name: guideId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not found
+        "409":
+          description: Guide is not approved
   /g/{shareToken}:
     get:
       summary: Get guardian guide view

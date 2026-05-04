@@ -6,6 +6,8 @@ from typing import Any
 from uuid import uuid4
 
 from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 # POC 핵심 API 서버 초기화
@@ -15,6 +17,24 @@ PROMPT_TEMPLATE_FILES = {
     "GUARDIAN_REWRITE": REPO_ROOT / "prompts" / "guardian_rewrite_v1.md",
     "RISK_CHECK": REPO_ROOT / "prompts" / "risk_check_v1.md",
 }
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    # 모든 명시적 HTTP 오류는 동일한 error 객체 구조로 반환한다.
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": {"code": f"HTTP_{exc.status_code}", "message": exc.detail}},
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    # 입력 검증 오류도 클라이언트가 같은 방식으로 처리할 수 있게 맞춘다.
+    return JSONResponse(
+        status_code=422,
+        content={"error": {"code": "VALIDATION_ERROR", "message": "request validation failed"}},
+    )
 
 
 class GuideStatus(str, Enum):
@@ -104,6 +124,16 @@ def risk_check_text(text: str) -> list[str]:
     return [phrase for phrase in banned if phrase in text]
 
 
+def ensure_no_prohibited_clinical_claims(*texts: str):
+    # 진단/치료 효과 단정 문구가 직접 입력되는 것을 공통 가드로 막는다.
+    warnings = [warning for text in texts for warning in risk_check_text(text)]
+    if warnings:
+        raise HTTPException(
+            status_code=422,
+            detail=f"prohibited clinical claim detected: {', '.join(sorted(set(warnings)))}",
+        )
+
+
 def find_approved_guide_by_token(share_token: str) -> dict[str, Any] | None:
     # 보호자 공유 토큰으로 승인된 가이드만 찾는다.
     return next(
@@ -189,6 +219,7 @@ def get_session(session_id: str, x_therapist_id: str = Header(default="demo-ther
 def create_guide(patient_id: str, body: GuideCreate, x_therapist_id: str = Header(default="demo-therapist")):
     if patient_id not in patients or patients[patient_id]["therapist_id"] != x_therapist_id:
         raise HTTPException(status_code=404, detail="patient not found")
+    ensure_no_prohibited_clinical_claims(body.title, body.goal, body.caution, body.completion_criteria, *body.steps)
     guide_id = str(uuid4())
     data = {
         "id": guide_id,

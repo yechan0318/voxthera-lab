@@ -14,6 +14,7 @@
 - `db/migrations`: POC 데이터 모델 SQL
 - `docs/api/openapi.yaml`: API 계약 초안
 - `docs/audio_integration.md`: core_api와 audio_api 연동 포인트 정리
+- `docs/commit_message_template.md`: 한글 커밋 메시지 템플릿
 - `services/core_api`: 핵심 도메인 API(FastAPI)
 - `services/audio_api`: 음성 분석 API(FastAPI)
 - `prompts`: AI 보조 작업용 프롬프트 템플릿
@@ -82,8 +83,8 @@ uvicorn app.main:app --reload --port 8001
 
 ### 5) POC 공통 품질/제약
 
-- [ ] 인메모리 저장소 동작 일관성 점검
-- [ ] OpenAPI 문서와 실제 응답 스키마 일치화
-- [ ] 치료 판단/진단/효과 예측 미포함 가드 처리
-- [ ] 에러 응답 포맷 통일
-- [ ] 최소 E2E 시나리오 테스트(치료사 -> 보호자 -> AI -> 음성)
+- [x] 인메모리 저장소 동작 일관성 점검
+- [x] OpenAPI 문서와 실제 응답 스키마 일치화
+- [x] 치료 판단/진단/효과 예측 미포함 가드 처리
+- [x] 에러 응답 포맷 통일
+- [x] 최소 E2E 시나리오 테스트(치료사 -> 보호자 -> AI -> 음성)

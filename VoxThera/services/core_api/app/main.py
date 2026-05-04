@@ -98,6 +98,17 @@ def risk_check_text(text: str) -> list[str]:
     return [phrase for phrase in banned if phrase in text]
 
 
+def find_approved_guide_by_token(share_token: str) -> dict[str, Any] | None:
+    return next(
+        (
+            g
+            for g in guides.values()
+            if g["share_token"] == share_token and g["status"] == GuideStatus.APPROVED.value
+        ),
+        None,
+    )
+
+
 @app.post("/api/patients", status_code=201)
 def create_patient(body: PatientCreate, x_therapist_id: str = Header(default="demo-therapist")):
     patient_id = str(uuid4())
@@ -215,7 +226,7 @@ def issue_guide_share_link(guide_id: str, x_therapist_id: str = Header(default="
 @app.get("/g/{share_token}")
 def guardian_view(share_token: str):
     # 승인된 가이드만 보호자에게 노출한다.
-    guide = next((g for g in guides.values() if g["share_token"] == share_token and g["status"] == "APPROVED"), None)
+    guide = find_approved_guide_by_token(share_token)
     if not guide:
         raise HTTPException(status_code=404, detail="guide not found")
     return {
@@ -238,7 +249,7 @@ def create_guardian_event(
     user_agent: str | None = Header(default=None),
 ):
     # 이벤트 저장 시 IP 원문 대신 해시를 저장해 개인정보 노출을 줄인다.
-    guide = next((g for g in guides.values() if g["share_token"] == share_token and g["status"] == "APPROVED"), None)
+    guide = find_approved_guide_by_token(share_token)
     if not guide:
         raise HTTPException(status_code=404, detail="guide not found")
     client_ip = request.client.host if request.client else "unknown"
@@ -252,6 +263,14 @@ def create_guardian_event(
     }
     guide_events.append(evt)
     return evt
+
+
+@app.get("/api/guides/{guide_id}/events")
+def list_guide_events(guide_id: str, x_therapist_id: str = Header(default="demo-therapist")):
+    guide = guides.get(guide_id)
+    if not guide or guide["therapist_id"] != x_therapist_id:
+        raise HTTPException(status_code=404, detail="guide not found")
+    return [evt for evt in guide_events if evt["guide_id"] == guide_id]
 
 
 def save_ai_generation(task_type: str, body: AiTaskInput, output_text: str, warnings: list[str]):

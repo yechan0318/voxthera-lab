@@ -65,12 +65,12 @@ uvicorn app.main:app --reload --port 8001
 
 ### 3) AI 보조 기능
 
-- [ ] 보호자 문구 변환(Rewrite) 엔드포인트 구현
-- [ ] 세션 내용 구조화 엔드포인트 구현
-- [ ] 위험 문구 체크 엔드포인트 구현
-- [ ] 세션 요약 Draft 생성 엔드포인트 구현
-- [ ] AI 결과 Draft 강제 저장/표시 처리
-- [ ] 프롬프트 템플릿 연동(guardian_rewrite_v1, risk_check_v1)
+- [x] 보호자 문구 변환(Rewrite) 엔드포인트 구현
+- [x] 세션 내용 구조화 엔드포인트 구현
+- [x] 위험 문구 체크 엔드포인트 구현
+- [x] 세션 요약 Draft 생성 엔드포인트 구현
+- [x] AI 결과 Draft 강제 저장/표시 처리
+- [x] 프롬프트 템플릿 연동(guardian_rewrite_v1, risk_check_v1)
 
 ### 4) 음성 분석 기능
 

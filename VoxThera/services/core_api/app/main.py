@@ -1,6 +1,7 @@
 from datetime import date, datetime, timezone
 from enum import Enum
 from hashlib import sha256
+from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
@@ -9,6 +10,11 @@ from pydantic import BaseModel, Field
 
 # POC 핵심 API 서버 초기화
 app = FastAPI(title="VoxThera Core API", version="0.1.0")
+REPO_ROOT = Path(__file__).resolve().parents[3]
+PROMPT_TEMPLATE_FILES = {
+    "GUARDIAN_REWRITE": REPO_ROOT / "prompts" / "guardian_rewrite_v1.md",
+    "RISK_CHECK": REPO_ROOT / "prompts" / "risk_check_v1.md",
+}
 
 
 class GuideStatus(str, Enum):
@@ -96,6 +102,13 @@ def risk_check_text(text: str) -> list[str]:
         "치료 효과가 보장됩니다",
     ]
     return [phrase for phrase in banned if phrase in text]
+
+
+def load_prompt_template(task_type: str) -> tuple[str, str | None]:
+    prompt_path = PROMPT_TEMPLATE_FILES.get(task_type)
+    if not prompt_path:
+        return "poc-v1", None
+    return prompt_path.stem, prompt_path.read_text(encoding="utf-8")
 
 
 @app.post("/api/patients", status_code=201)
@@ -256,6 +269,7 @@ def create_guardian_event(
 
 def save_ai_generation(task_type: str, body: AiTaskInput, output_text: str, warnings: list[str]):
     # AI 결과는 항상 DRAFT 상태로 저장한다(치료사 승인 전 공유 금지).
+    prompt_version, prompt_template = load_prompt_template(task_type)
     data = {
         "id": str(uuid4()),
         "therapist_id": body.therapist_id,
@@ -266,7 +280,8 @@ def save_ai_generation(task_type: str, body: AiTaskInput, output_text: str, warn
         "input_text": body.input_text,
         "output_text": output_text,
         "warnings": warnings,
-        "prompt_version": "poc-v1",
+        "prompt_version": prompt_version,
+        "prompt_template": prompt_template,
         "model_name": "stub-model",
         "status": "DRAFT",
         "approved_at": None,

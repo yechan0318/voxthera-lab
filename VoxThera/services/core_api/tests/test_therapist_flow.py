@@ -233,3 +233,39 @@ def test_ai_structure_and_session_summary_are_saved_as_drafts():
     assert summary_res.json()["warnings"] == ["내부 민감 메모 포함 여부를 치료사가 검토하세요."]
     assert_ai_draft(structure_res.json())
     assert_ai_draft(summary_res.json())
+
+
+def test_voice_analysis_request_and_response_shape():
+    # Core API의 음성 분석 요청/조회 응답은 Audio API 계약과 맞는 필드를 반환해야 한다.
+    patient_res = client.post(
+        "/api/patients",
+        json={
+            "alias": "P-voice",
+            "age_group": "child",
+            "goal": "pitch stability",
+            "caution": "avoid strain",
+            "guardian_contact": "voice@example.com",
+        },
+        headers=THERAPIST_HEADER,
+    )
+    patient_id = patient_res.json()["id"]
+
+    create_res = client.post(
+        f"/api/patients/{patient_id}/voice-analyses",
+        json={"file_url": "s3://voxce-therapy/session.wav"},
+        headers=THERAPIST_HEADER,
+    )
+
+    assert create_res.status_code == 201
+    payload = create_res.json()
+    assert payload["status"] == "COMPLETED"
+    assert payload["file_url"] == "s3://voxce-therapy/session.wav"
+    assert payload["min_pitch"] == 180.2
+    assert payload["max_pitch"] == 320.5
+    assert payload["avg_pitch"] == 240.1
+    assert payload["stable_range_candidate"] == {"min": 205.0, "max": 285.0}
+    assert payload["result_json"]["warnings"][0]["type"] == "LOW_CONFIDENCE_SEGMENT"
+
+    get_res = client.get(f"/api/voice-analyses/{payload['id']}", headers=THERAPIST_HEADER)
+    assert get_res.status_code == 200
+    assert get_res.json()["id"] == payload["id"]

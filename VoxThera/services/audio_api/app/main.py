@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 # 음성 분석 POC API 서버
@@ -50,4 +50,7 @@ def analyze_voice(body: AnalyzeRequest):
 
 @app.get("/analyze/{analysis_id}")
 def get_analysis(analysis_id: str):
-    return analyses.get(analysis_id, {"detail": "not found"})
+    analysis = analyses.get(analysis_id)
+    if not analysis:
+        raise HTTPException(status_code=404, detail="analysis not found")
+    return analysis

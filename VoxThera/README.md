@@ -13,6 +13,7 @@
 
 - `db/migrations`: POC 데이터 모델 SQL
 - `docs/api/openapi.yaml`: API 계약 초안
+- `docs/audio_integration.md`: core_api와 audio_api 연동 포인트 정리
 - `services/core_api`: 핵심 도메인 API(FastAPI)
 - `services/audio_api`: 음성 분석 API(FastAPI)
 - `prompts`: AI 보조 작업용 프롬프트 템플릿
@@ -74,10 +75,10 @@ uvicorn app.main:app --reload --port 8001
 
 ### 4) 음성 분석 기능
 
-- [ ] 업로드 메타 입력 API 구현
-- [ ] 피치 요약 결과 반환 API 구현(스텁 -> 실동작 단계 구분)
-- [ ] audio_api <-> core_api 연동 포인트 정리
-- [ ] 음성 분석 요청/응답 형식 검증 테스트
+- [x] 업로드 메타 입력 API 구현
+- [x] 피치 요약 결과 반환 API 구현(스텁 -> 실동작 단계 구분)
+- [x] audio_api <-> core_api 연동 포인트 정리
+- [x] 음성 분석 요청/응답 형식 검증 테스트
 
 ### 5) POC 공통 품질/제약
 

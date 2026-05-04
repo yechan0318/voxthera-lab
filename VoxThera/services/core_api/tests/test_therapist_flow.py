@@ -77,3 +77,38 @@ def test_guide_approve_and_share_link():
     payload = share_res.json()
     assert payload["guide_id"] == guide_id
     assert payload["share_url"].startswith("/g/")
+
+
+def test_voice_analysis_request_and_response_shape():
+    patient_res = client.post(
+        "/api/patients",
+        json={
+            "alias": "P-voice",
+            "age_group": "child",
+            "goal": "pitch stability",
+            "caution": "avoid strain",
+            "guardian_contact": "voice@example.com",
+        },
+        headers=THERAPIST_HEADER,
+    )
+    patient_id = patient_res.json()["id"]
+
+    create_res = client.post(
+        f"/api/patients/{patient_id}/voice-analyses",
+        json={"file_url": "s3://voxce-therapy/session.wav"},
+        headers=THERAPIST_HEADER,
+    )
+
+    assert create_res.status_code == 201
+    payload = create_res.json()
+    assert payload["status"] == "COMPLETED"
+    assert payload["file_url"] == "s3://voxce-therapy/session.wav"
+    assert payload["min_pitch"] == 180.2
+    assert payload["max_pitch"] == 320.5
+    assert payload["avg_pitch"] == 240.1
+    assert payload["stable_range_candidate"] == {"min": 205.0, "max": 285.0}
+    assert payload["result_json"]["warnings"][0]["type"] == "LOW_CONFIDENCE_SEGMENT"
+
+    get_res = client.get(f"/api/voice-analyses/{payload['id']}", headers=THERAPIST_HEADER)
+    assert get_res.status_code == 200
+    assert get_res.json()["id"] == payload["id"]

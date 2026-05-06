@@ -1,14 +1,40 @@
 from datetime import date, datetime, timezone
 from enum import Enum
 from hashlib import sha256
+from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
 from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 # POC 핵심 API 서버 초기화
 app = FastAPI(title="VoxThera Core API", version="0.1.0")
+REPO_ROOT = Path(__file__).resolve().parents[3]
+PROMPT_TEMPLATE_FILES = {
+    "GUARDIAN_REWRITE": REPO_ROOT / "prompts" / "guardian_rewrite_v1.md",
+    "RISK_CHECK": REPO_ROOT / "prompts" / "risk_check_v1.md",
+}
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    # 모든 명시적 HTTP 오류는 동일한 error 객체 구조로 반환한다.
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": {"code": f"HTTP_{exc.status_code}", "message": exc.detail}},
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    # 입력 검증 오류도 클라이언트가 같은 방식으로 처리할 수 있게 맞춘다.
+    return JSONResponse(
+        status_code=422,
+        content={"error": {"code": "VALIDATION_ERROR", "message": "request validation failed"}},
+    )
 
 
 class GuideStatus(str, Enum):
@@ -98,6 +124,36 @@ def risk_check_text(text: str) -> list[str]:
     return [phrase for phrase in banned if phrase in text]
 
 
+def ensure_no_prohibited_clinical_claims(*texts: str):
+    # 진단/치료 효과 단정 문구가 직접 입력되는 것을 공통 가드로 막는다.
+    warnings = [warning for text in texts for warning in risk_check_text(text)]
+    if warnings:
+        raise HTTPException(
+            status_code=422,
+            detail=f"prohibited clinical claim detected: {', '.join(sorted(set(warnings)))}",
+        )
+
+
+def find_approved_guide_by_token(share_token: str) -> dict[str, Any] | None:
+    # 보호자 공유 토큰으로 승인된 가이드만 찾는다.
+    return next(
+        (
+            g
+            for g in guides.values()
+            if g["share_token"] == share_token and g["status"] == GuideStatus.APPROVED.value
+        ),
+        None,
+    )
+
+
+def load_prompt_template(task_type: str) -> tuple[str, str | None]:
+    # 작업 유형에 연결된 프롬프트 템플릿을 읽어 AI 결과 메타데이터로 남긴다.
+    prompt_path = PROMPT_TEMPLATE_FILES.get(task_type)
+    if not prompt_path:
+        return "poc-v1", None
+    return prompt_path.stem, prompt_path.read_text(encoding="utf-8")
+
+
 @app.post("/api/patients", status_code=201)
 def create_patient(body: PatientCreate, x_therapist_id: str = Header(default="demo-therapist")):
     patient_id = str(uuid4())
@@ -163,6 +219,7 @@ def get_session(session_id: str, x_therapist_id: str = Header(default="demo-ther
 def create_guide(patient_id: str, body: GuideCreate, x_therapist_id: str = Header(default="demo-therapist")):
     if patient_id not in patients or patients[patient_id]["therapist_id"] != x_therapist_id:
         raise HTTPException(status_code=404, detail="patient not found")
+    ensure_no_prohibited_clinical_claims(body.title, body.goal, body.caution, body.completion_criteria, *body.steps)
     guide_id = str(uuid4())
     data = {
         "id": guide_id,
@@ -215,7 +272,7 @@ def issue_guide_share_link(guide_id: str, x_therapist_id: str = Header(default="
 @app.get("/g/{share_token}")
 def guardian_view(share_token: str):
     # 승인된 가이드만 보호자에게 노출한다.
-    guide = next((g for g in guides.values() if g["share_token"] == share_token and g["status"] == "APPROVED"), None)
+    guide = find_approved_guide_by_token(share_token)
     if not guide:
         raise HTTPException(status_code=404, detail="guide not found")
     return {
@@ -238,7 +295,7 @@ def create_guardian_event(
     user_agent: str | None = Header(default=None),
 ):
     # 이벤트 저장 시 IP 원문 대신 해시를 저장해 개인정보 노출을 줄인다.
-    guide = next((g for g in guides.values() if g["share_token"] == share_token and g["status"] == "APPROVED"), None)
+    guide = find_approved_guide_by_token(share_token)
     if not guide:
         raise HTTPException(status_code=404, detail="guide not found")
     client_ip = request.client.host if request.client else "unknown"
@@ -254,8 +311,17 @@ def create_guardian_event(
     return evt
 
 
+@app.get("/api/guides/{guide_id}/events")
+def list_guide_events(guide_id: str, x_therapist_id: str = Header(default="demo-therapist")):
+    guide = guides.get(guide_id)
+    if not guide or guide["therapist_id"] != x_therapist_id:
+        raise HTTPException(status_code=404, detail="guide not found")
+    return [evt for evt in guide_events if evt["guide_id"] == guide_id]
+
+
 def save_ai_generation(task_type: str, body: AiTaskInput, output_text: str, warnings: list[str]):
     # AI 결과는 항상 DRAFT 상태로 저장한다(치료사 승인 전 공유 금지).
+    prompt_version, prompt_template = load_prompt_template(task_type)
     data = {
         "id": str(uuid4()),
         "therapist_id": body.therapist_id,
@@ -266,7 +332,8 @@ def save_ai_generation(task_type: str, body: AiTaskInput, output_text: str, warn
         "input_text": body.input_text,
         "output_text": output_text,
         "warnings": warnings,
-        "prompt_version": "poc-v1",
+        "prompt_version": prompt_version,
+        "prompt_template": prompt_template,
         "model_name": "stub-model",
         "status": "DRAFT",
         "approved_at": None,
